@@ -1,0 +1,32 @@
+name: Refresh public contribution artwork
+
+on:
+  schedule:
+    - cron: '17 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-artwork
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out profile
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Render public activity
+        run: python3 -I scripts/update-profile.py
+      - name: Commit changed artwork
+        shell: bash
+        run: |
+          git add README.md assets/contributions-desktop.svg assets/contributions-mobile.svg assets/contribution-snake.svg data/contributions.csv
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'chore: refresh public contribution artwork'
+          git push
